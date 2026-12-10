@@ -11,9 +11,11 @@ services:
         app: "service:app"     # build service "app" dulu, lalu ambil public/-nya
     container_name: ruko-ina-nginx
     restart: unless-stopped
+    mem_limit: 8m
     ports:
       - "8443:443"             # port 80/443 VPS dipakai proyek lain -> Cloudflare yang mengarahkan ke 8443
     volumes:
+      - .:/var/www/html:ro
       - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
       - app-storage:/var/www/html/storage:ro
       - certbot-conf:/etc/letsencrypt:ro
@@ -28,10 +30,13 @@ services:
     image: ruko-ina-app:latest
     container_name: ruko-ina-app
     restart: unless-stopped
+    mem_limit: 96m
     env_file: .env
     environment:
       TZ: Asia/Jakarta
     volumes:
+      - .:/var/www/html
+      - /var/www/html/vendor
       - app-storage:/var/www/html/storage
     depends_on:
       db:
@@ -45,11 +50,14 @@ services:
     image: ruko-ina-app:latest
     container_name: ruko-ina-queue
     restart: unless-stopped
+    mem_limit: 32m
     env_file: .env
     environment:
       TZ: Asia/Jakarta
     command: php artisan queue:work --tries=3 --sleep=3
     volumes:
+      - .:/var/www/html
+      - /var/www/html/vendor
       - app-storage:/var/www/html/storage
     depends_on:
       - app
@@ -59,6 +67,8 @@ services:
     image: mysql:8.0
     container_name: ruko-ina-db
     restart: unless-stopped
+    mem_limit: 80m
+    command: --innodb-buffer-pool-size=24M --performance_schema=OFF --max-connections=30
     ports:
       - "3311:3306"            # luar: 3311 -> dalam container: 3306
     environment:
